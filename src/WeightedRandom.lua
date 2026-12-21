@@ -11,7 +11,10 @@ function WeightedRandom.choose<T>(entries: {Entry<T>}, random: Random?): T?
     local totalWeight = 0
 
     for _, entry in ipairs(entries) do
-        assert(entry.weight >= 0, "weights must be non-negative")
+        assert(
+            entry.weight >= 0 and entry.weight < math.huge,
+            "weights must be finite and non-negative"
+        )
         totalWeight += entry.weight
     end
 
@@ -25,12 +28,14 @@ function WeightedRandom.choose<T>(entries: {Entry<T>}, random: Random?): T?
 
     for _, entry in ipairs(entries) do
         cumulative += entry.weight
-        if target <= cumulative then
+        -- Strict comparison prevents a zero-weight first entry being selected
+        -- if the random target is exactly zero.
+        if entry.weight > 0 and target < cumulative then
             return entry.value
         end
     end
 
-    -- Floating-point edge case: return the final positive-weight entry.
+    -- Handles the upper endpoint and floating-point rounding safely.
     for index = #entries, 1, -1 do
         if entries[index].weight > 0 then
             return entries[index].value
